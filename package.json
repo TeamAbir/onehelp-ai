@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "description": "ONEHELP AI - Global Technology Helper",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "onehelp-ai",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "1.2.0"
+}
