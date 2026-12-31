@@ -1,0 +1,52 @@
+name: Unzip ONEHELP AI v5
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip and commit files
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, shutil
+          z = pathlib.Path('onehelp-ai-v5.zip')
+          if not z.exists():
+              raise SystemExit('zip not found')
+          dest = pathlib.Path('/tmp/extracted')
+          if dest.exists():
+              shutil.rmtree(dest)
+          dest.mkdir(parents=True)
+          with zipfile.ZipFile(z) as archive:
+              archive.extractall(dest)
+          entries = [p for p in dest.iterdir() if p.name != '__MACOSX']
+          root = entries[0] if len(entries) == 1 and entries[0].is_dir() else dest
+          count = 0
+          for p in root.rglob('*'):
+              if not p.is_file():
+                  continue
+              rel = p.relative_to(root)
+              if '__MACOSX' in rel.parts or rel.name == '.DS_Store':
+                  continue
+              if rel.name.startswith('.env') and rel.name not in ('.env.example', '.env.sample'):
+                  print('Skipping env file:', rel)
+                  continue
+              target = pathlib.Path(rel)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(p, target)
+              count += 1
+              print('Added:', rel)
+          print('Total files:', count)
+          if count == 0:
+              raise SystemExit('no files extracted')
+          PY
+          rm -f onehelp-ai-v5.zip .github/workflows/unzip.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet || git commit -m 'Add ONEHELP AI v5 files'
+          git push
